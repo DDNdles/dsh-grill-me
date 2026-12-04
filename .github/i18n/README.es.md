@@ -68,7 +68,7 @@
 
 ### Instalar el plugin
 
-Descarga `dsh-grill-me-0.1.0.tgz` desde [Releases](https://github.com/DDNdles/dsh-grill-me/releases) o empaqueta desde el código fuente:
+Descarga `dsh-grill-me-0.1.1.tgz` desde [Releases](https://github.com/DDNdles/dsh-grill-me/releases) o empaqueta desde el código fuente:
 
 ```bash
 git clone https://github.com/DDNdles/dsh-grill-me.git
@@ -80,7 +80,7 @@ npm pack --pack-destination ~/.dsh/plugin-cache
 **Opción 1: Perfil CLI / Web**
 
 ```bash
-dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
+dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.1.tgz
 ```
 
 **Opción 2: Cliente Desktop**
@@ -88,7 +88,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 Instala el `.tgz` en **Configuración → Plugins → Instalar desde archivo**, o usa la CLI integrada y reinicia DeepSeek Harness:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.0.tgz"
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.1.tgz"
 ```
 
 Tras reiniciar:
@@ -129,6 +129,7 @@ Tras reiniciar:
 ```text
 dsh-grill-me/
 ├── index.js                  # Entrada Cordis: registra la skill grill-me y el comando /grill-me
+├── client.js                 # Decoración cliente: icono nativo en /, título/descripción en 8 idiomas y búsqueda
 ├── skills/grill-me/SKILL.md  # Especificación interactiva de /grill-me
 ├── cordis.patch.yml          # Declaración del bundle Cordis
 ├── icon.svg                  # Icono minimalista 64×64

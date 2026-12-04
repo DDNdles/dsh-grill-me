@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import {
   COMMAND_DEFINITION_ID,
   COMMAND_NAME,
@@ -230,16 +231,161 @@ assert.equal(Object.isFrozen(msg.content[0]), true);
 // 7. buildGrillCommandPrompt direct checks
 assert.equal(buildGrillCommandPrompt('Build X'), '/grill-me\n\nBuild X');
 
-// 8. Official plugin manifest, patch, icon, 8 locales, detail docs, previews, and README assets
+// 8. Client module: native `/` command row face (icon, 8 locales, proxy unwrap, chaining, Chinese search, dispose)
+{
+  const clientCode = fs.readFileSync(new URL('./client.js', import.meta.url), 'utf8');
+  let loadedClient = null;
+  const fakeReact = {
+    createElement(type, props, ...children) {
+      return { type, props: props ?? {}, children };
+    },
+  };
+  const sandbox = {
+    Object,
+    Symbol,
+    Array,
+    Error,
+    Promise,
+    window: {
+      __ModuleLoader__: {
+        load(def) {
+          loadedClient = def;
+        },
+      },
+    },
+  };
+  vm.runInNewContext(clientCode, sandbox);
+  assert.ok(loadedClient, 'client.js should register via window.__ModuleLoader__.load');
+  assert.equal(loadedClient.id, 'dsh-grill-me');
+
+  const clientMod = loadedClient.factory((id) => {
+    if (id === 'react') return fakeReact;
+    throw new Error(`unexpected require(${id})`);
+  });
+
+  // 8a. Icon matches Lucide 14px / 1.75 stroke style
+  const iconEl = clientMod.GrillMeCommandIcon({ size: 14 });
+  assert.equal(iconEl.type, 'svg');
+  assert.equal(iconEl.props.width, 14);
+  assert.equal(iconEl.props.strokeWidth, 1.75);
+  assert.equal(iconEl.props.stroke, 'currentColor');
+
+  // 8b. Localized fuzzy matching
+  assert.equal(clientMod.matchesCommandLabel('需求追问', '追问'), true);
+  assert.equal(clientMod.matchesCommandLabel('需求追问', '需问'), true);
+  assert.equal(clientMod.matchesCommandLabel('需求追问', '工作流'), false);
+
+  // 8c. Wraps commandUi.candidates cleanly through Cordis proxy and chains with other plugins (e.g. dsh-workflow)
+  const CORDIS_ORIGINAL = Symbol.for('cordis.original');
+  class FakeCommandUi {
+    directory = {
+      resolve(_sessionId, cmdName) {
+        if (cmdName === 'grill-me') {
+          return {
+            name: 'grill-me',
+            description: 'Interview to clarify plans before coding',
+            input: { hint: '[<plan, idea, or topic>]', attachments: true },
+          };
+        }
+        return undefined;
+      },
+    };
+    async candidates(_session, req) {
+      if (req?.query === '追问') return [];
+      return [
+        { name: 'compact', label: '压缩', description: '压缩以上对话内容', section: '命令' },
+        { name: 'grill-me', description: 'Interview to clarify plans before coding', hint: '[<plan, idea, or topic>]', section: '命令' },
+        { name: 'workflow', label: '工作流', description: '设计并启动动态工作流', section: '命令' },
+      ];
+    }
+  }
+  const rawCommandUi = new FakeCommandUi();
+  // Simulate another plugin (dsh-workflow) having wrapped candidates already
+  const preExistingWrapper = async function (session, req) {
+    const rows = await FakeCommandUi.prototype.candidates.call(this, session, req);
+    return rows.map((r) => (r.name === 'workflow' ? { ...r, decoratedByWorkflow: true } : r));
+  };
+  rawCommandUi.candidates = preExistingWrapper;
+
+  const proxiedCommandUi = new Proxy(rawCommandUi, {
+    get(target, prop, receiver) {
+      if (prop === CORDIS_ORIGINAL) return target;
+      const val = Reflect.get(target, prop, receiver);
+      return typeof val === 'function' ? val.bind(receiver) : val;
+    },
+  });
+
+  const registeredClientLocales = {};
+  const clientCleanups = [];
+  const clientCtx = {
+    effect(fn) {
+      const cleanup = fn();
+      if (typeof cleanup === 'function') clientCleanups.push(cleanup);
+    },
+    locale: {
+      register(_ns, dict) {
+        Object.assign(registeredClientLocales, dict);
+        return () => {};
+      },
+      bind() {
+        return (key) => registeredClientLocales.zh?.[key] ?? key;
+      },
+    },
+    inject(deps, cb) {
+      assert.deepEqual([...deps], ['commandUi']);
+      cb({
+        commandUi: proxiedCommandUi,
+        effect(fn) {
+          const cleanup = fn();
+          if (typeof cleanup === 'function') clientCleanups.push(cleanup);
+        },
+      });
+    },
+  };
+
+  clientMod.apply(clientCtx);
+
+  const ALL_CLIENT_LOCALES = ['zh', 'en', 'ja', 'de', 'es', 'fr', 'pt', 'ru'];
+  assert.deepEqual(Object.keys(registeredClientLocales).sort(), [...ALL_CLIENT_LOCALES].sort());
+  for (const loc of ALL_CLIENT_LOCALES) {
+    assert.ok(registeredClientLocales[loc]['command.label'], `${loc} client command.label`);
+    assert.ok(registeredClientLocales[loc]['command.description'], `${loc} client command.description`);
+  }
+
+  // Empty query lists decorated grill-me AND preserves workflow wrapper
+  const rows = await proxiedCommandUi.candidates({ sessionId: 's1' }, { query: '', position: 'leading' });
+  const grillRow = rows.find((r) => r.name === 'grill-me');
+  const workflowRow = rows.find((r) => r.name === 'workflow');
+  assert.equal(grillRow.label, '需求追问');
+  assert.equal(grillRow.description, '逐枝追问澄清需求与方案');
+  assert.equal(grillRow.icon, clientMod.GrillMeCommandIcon);
+  assert.equal(grillRow.section, '命令');
+  assert.equal(workflowRow.decoratedByWorkflow, true, 'must chain cleanly with existing commandUi wrappers');
+
+  // Localized Chinese query finds grill-me when base candidates did not match English name
+  const zhRows = await proxiedCommandUi.candidates({ sessionId: 's1' }, { query: '追问', position: 'leading' });
+  assert.equal(zhRows.length, 1);
+  assert.equal(zhRows[0].name, 'grill-me');
+  assert.equal(zhRows[0].label, '需求追问');
+
+  // Disposal restores pre-existing wrapper cleanly
+  for (const fn of clientCleanups) fn();
+  assert.equal(rawCommandUi.candidates, preExistingWrapper);
+}
+
+// 9. Official plugin manifest, patch, icon, 8 locales, detail docs, previews, and README assets
 const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.name, 'dsh-grill-me');
-assert.equal(pkg.version, '0.1.0');
+assert.equal(pkg.version, '0.1.1');
 assert.equal(pkg.icon, './icon.svg');
 assert.equal(pkg.exports['.'], './index.js');
+assert.equal(pkg.exports['./client'], './client.js');
 assert.equal(pkg.exports['./icon'], './icon.svg');
 assert.equal(pkg.exports['./locale/*.json'], './locale/*.json');
 assert.equal(pkg.exports['./skills/grill-me/SKILL.md'], './skills/grill-me/SKILL.md');
 assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
+assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-commands'), 'injects ui-commands');
+assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'), 'injects client-locale');
 assert.equal(pkg.dependencies, undefined, 'plugin must remain zero-dependency');
 
 const patchYml = fs.readFileSync(new URL('./cordis.patch.yml', import.meta.url), 'utf8');

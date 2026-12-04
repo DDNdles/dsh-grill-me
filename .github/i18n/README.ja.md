@@ -68,7 +68,7 @@
 
 ### プラグインの導入
 
-[Releases](https://github.com/DDNdles/dsh-grill-me/releases) から `dsh-grill-me-0.1.0.tgz` をダウンロードするか、ソースからパッケージ化します：
+[Releases](https://github.com/DDNdles/dsh-grill-me/releases) から `dsh-grill-me-0.1.1.tgz` をダウンロードするか、ソースからパッケージ化します：
 
 ```bash
 git clone https://github.com/DDNdles/dsh-grill-me.git
@@ -80,7 +80,7 @@ npm pack --pack-destination ~/.dsh/plugin-cache
 **方法 1：CLI / Web プロファイル**
 
 ```bash
-dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
+dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.1.tgz
 ```
 
 **方法 2：Desktop クライアント**
@@ -88,7 +88,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 **設定 → プラグイン → ファイルからインストール** で `.tgz` を選択するか、同梱 CLI で導入して再起動します：
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.0.tgz"
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.1.tgz"
 ```
 
 再起動後：
@@ -129,6 +129,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 ```text
 dsh-grill-me/
 ├── index.js                  # Cordis ホストエントリ：grill-me スキルと /grill-me コマンドを登録
+├── client.js                 # クライアント装飾：/ メニューのネイティブアイコン・8 言語タイトル/説明・曖昧検索
 ├── skills/grill-me/SKILL.md  # Antigravity /grill-me 対話インタビュー仕様
 ├── cordis.patch.yml          # Cordis バンドル宣言
 ├── icon.svg                  # 64×64 ラインアイコン

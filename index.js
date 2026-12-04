@@ -10,7 +10,7 @@ export const SKILL_NAME = 'grill-me';
 export const COMMAND_NAME = 'grill-me';
 export const COMMAND_DEFINITION_ID = 'dsh-grill-me';
 export const COMMAND_DESCRIPTION =
-  'Interview you relentlessly about a plan or design until every decision is resolved';
+  'Interview to clarify plans before coding';
 export const COMMAND_INPUT_HINT = '[<plan, idea, or topic>]';
 
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url));

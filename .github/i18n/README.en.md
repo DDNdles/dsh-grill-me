@@ -52,7 +52,7 @@
 | **Dual Entry** | `index.js` (`inject = ['skills', 'commands']`) | Registers the `grill-me` skill and `/grill-me` command inside `ctx.effect(...)` with attachment support and clean HMR/unload teardown; yields safely if another plugin already registered `/grill-me` |
 | **Interview Spec** | `skills/grill-me/SKILL.md` | Encodes Antigravity's `/grill-me` rules: stay read-only while grilling, verify repo facts before asking, walk the decision tree branch-by-branch, include `(Recommended)` answers, and finish with a Decision Summary |
 | **Deterministic Injection** | `dsh-tool-skill` gesture + minimal-profile fallback | Command handler dispatches a standard `user` message via `agent.followup(...)` prefixed with `/grill-me`, letting DSH inject `<skill_content>` once without duplication (inlines `<skill_content>` when `dsh-tool-skill` is absent) |
-| **Frontend Metadata** | `icon.svg` + `locale/*.json` + `docs/` | Ships a 64×64 minimalist blue icon, 8 official DSH locales, bilingual detail docs and vector previews, and exposes `SKILL.md` for right-sidebar preview when clicking the `/grill-me` skill pill |
+| **Native UI & Metadata** | `client.js` + `icon.svg` + `locale/*.json` + `docs/` | Gives `/grill-me` a native 1.75px icon, localized title/description across 8 locales, localized fuzzy search in the `/` menu, plus detail docs, vector previews, and right-sidebar `SKILL.md` preview |
 
 <img alt="02" src="../assets/route-02.svg" width="100%" />
 
@@ -68,7 +68,7 @@
 
 ### Install the plugin
 
-Download the latest `dsh-grill-me-0.1.0.tgz` from [Releases](https://github.com/DDNdles/dsh-grill-me/releases), or pack directly from source:
+Download the latest `dsh-grill-me-0.1.1.tgz` from [Releases](https://github.com/DDNdles/dsh-grill-me/releases), or pack directly from source:
 
 ```bash
 git clone https://github.com/DDNdles/dsh-grill-me.git
@@ -80,7 +80,7 @@ npm pack --pack-destination ~/.dsh/plugin-cache
 **Option 1: CLI / Web profile**
 
 ```bash
-dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
+dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.1.tgz
 ```
 
 **Option 2: Desktop client**
@@ -88,7 +88,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 Install the `.tgz` from **Settings → Plugins → Install from file**, or run the Desktop-bundled CLI and restart DeepSeek Harness:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.0.tgz"
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.1.tgz"
 ```
 
 After restarting:
@@ -136,6 +136,7 @@ After restarting:
 ```text
 dsh-grill-me/
 ├── index.js                  # Cordis host entry: registers the grill-me skill and /grill-me command
+├── client.js                 # Client decoration: native `/` menu icon, 8-locale title/description, fuzzy match
 ├── skills/grill-me/SKILL.md  # Antigravity /grill-me interactive interview specification
 ├── cordis.patch.yml          # Cordis bundle declaration
 ├── icon.svg                  # Crisp 64×64 minimalist blue wireframe icon

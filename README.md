@@ -52,7 +52,7 @@
 | **双入口注册** | `index.js`（`inject = ['skills', 'commands']`） | 通过 `ctx.effect(...)` 注册原生 `grill-me` 技能与 `/grill-me` 斜杠命令，支持参数提示与附件上传，卸载或 HMR 时干净回滚；若宿主已注册同名命令则记录告警安全避让 |
 | **技能规范** | `skills/grill-me/SKILL.md` | 内置 Antigravity `/grill-me` 审问规则：动手前只读不改代码、先查证仓库事实再问决策、按决策树逐枝追问、每题提供 `(Recommended)` 推荐项、收敛输出决策摘要 |
 | **零冗余注入链路** | `dsh-tool-skill` 手势联动 + 极简 profile 回退 | `/grill-me` 处理器通过 `agent.followup(...)` 发送带 `/grill-me` 手势与附件的标准 `user` 消息，由 DSH 自动注入规范 `<skill_content>`；若 profile 未挂载 `dsh-tool-skill` 则自动内联回退 |
-| **前端元数据与预览** | `icon.svg` + `locale/*.json` + `docs/` | 提供 64×64 线框蓝图标、8 门 DSH 官方语言元数据、中英文详情页与矢量预览图，点击对话内 `/grill-me` 技能徽章即可在右侧栏直接预览 `SKILL.md` |
+| **前端外观与元数据** | `client.js` + `icon.svg` + `locale/*.json` + `docs/` | 为 `/` 菜单中的 `/grill-me` 提供原生线框图标、8 门语言标题/简介与本地化模糊搜索（如输入 `/需求`、`/追问`），并附带插件详情页、矢量预览图与 `SKILL.md` 侧边栏预览 |
 
 <img alt="02" src=".github/assets/route-02.svg" width="100%" />
 
@@ -68,7 +68,7 @@
 
 ### 安装插件
 
-可直接从 [Releases](https://github.com/DDNdles/dsh-grill-me/releases) 下载最新 `dsh-grill-me-0.1.0.tgz`，或从源码自行打包：
+可直接从 [Releases](https://github.com/DDNdles/dsh-grill-me/releases) 下载最新 `dsh-grill-me-0.1.1.tgz`，或从源码自行打包：
 
 ```bash
 git clone https://github.com/DDNdles/dsh-grill-me.git
@@ -80,7 +80,7 @@ npm pack --pack-destination ~/.dsh/plugin-cache
 **方式一：CLI / Web profile 安装**
 
 ```bash
-dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
+dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.1.tgz
 ```
 
 **方式二：Desktop 客户端安装**
@@ -88,7 +88,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 在客户端 **设置 → 插件 → 从文件安装** 中选择 `.tgz` 包，或在客户端退出后使用内置 CLI 安装并重启：
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.0.tgz"
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.1.tgz"
 ```
 
 安装重启后：
@@ -136,6 +136,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 ```text
 dsh-grill-me/
 ├── index.js                  # Cordis 宿主入口：注册 grill-me 技能与 /grill-me 斜杠命令
+├── client.js                 # 客户端装饰：为 / 菜单提供原生图标、8 门语言标题/简介与中文模糊检索
 ├── skills/grill-me/SKILL.md  # Antigravity /grill-me 审问式需求澄清技能正文
 ├── cordis.patch.yml          # Cordis bundle 声明
 ├── icon.svg                  # 64×64 极简线框蓝审问图标
