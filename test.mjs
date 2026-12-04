@@ -316,6 +316,7 @@ assert.equal(buildGrillCommandPrompt('Build X'), '/grill-me\n\nBuild X');
   });
 
   const registeredClientLocales = {};
+  const registeredSlots = [];
   const clientCleanups = [];
   const clientCtx = {
     effect(fn) {
@@ -332,14 +333,29 @@ assert.equal(buildGrillCommandPrompt('Build X'), '/grill-me\n\nBuild X');
       },
     },
     inject(deps, cb) {
-      assert.deepEqual([...deps], ['commandUi']);
-      cb({
-        commandUi: proxiedCommandUi,
-        effect(fn) {
-          const cleanup = fn();
-          if (typeof cleanup === 'function') clientCleanups.push(cleanup);
-        },
-      });
+      if (deps.includes('commandUi')) {
+        cb({
+          commandUi: proxiedCommandUi,
+          effect(fn) {
+            const cleanup = fn();
+            if (typeof cleanup === 'function') clientCleanups.push(cleanup);
+          },
+        });
+      }
+      if (deps.includes('slots')) {
+        cb({
+          slots: {
+            inject(slotName, factory) {
+              assert.equal(slotName, 'conversation.chat.commandview');
+              factory();
+            },
+            register(meta, component) {
+              registeredSlots.push({ meta, component });
+              return () => {};
+            },
+          },
+        });
+      }
     },
   };
 
@@ -350,7 +366,36 @@ assert.equal(buildGrillCommandPrompt('Build X'), '/grill-me\n\nBuild X');
   for (const loc of ALL_CLIENT_LOCALES) {
     assert.ok(registeredClientLocales[loc]['command.label'], `${loc} client command.label`);
     assert.ok(registeredClientLocales[loc]['command.description'], `${loc} client command.description`);
+    assert.ok(registeredClientLocales[loc]['card.starting'], `${loc} client card.starting`);
+    assert.ok(registeredClientLocales[loc]['card.started'], `${loc} client card.started`);
+    assert.ok(registeredClientLocales[loc]['card.failed'], `${loc} client card.failed`);
   }
+
+  // 8d. Dedicated command lifecycle card replaces generic "已完成" with "已开启追问"
+  assert.equal(registeredSlots.length, 1);
+  assert.equal(registeredSlots[0].meta.name, 'conversation.chat.commandview');
+  assert.equal(registeredSlots[0].meta.key, 'grill-me');
+  assert.equal(registeredSlots[0].meta.locale, 'dsh-grill-me');
+  const zhT = (key) => registeredClientLocales.zh[key];
+  const cardStarted = clientMod.GrillMeCommandCard({
+    node: { name: 'grill-me', outcome: { kind: 'success' } },
+    t: zhT,
+  });
+  assert.equal(cardStarted.props['data-state'], 'ok');
+  assert.equal(cardStarted.children[1].children[0], '需求追问');
+  assert.equal(cardStarted.children[3].children[0], '已开启追问');
+  const cardRunning = clientMod.GrillMeCommandCard({
+    node: { name: 'grill-me', outcome: null },
+    t: zhT,
+  });
+  assert.equal(cardRunning.props['data-state'], 'running');
+  assert.equal(cardRunning.children[3].children[0], '正在开启追问…');
+  const cardError = clientMod.GrillMeCommandCard({
+    node: { name: 'grill-me', outcome: { kind: 'error', text: 'boom' } },
+    t: zhT,
+  });
+  assert.equal(cardError.props['data-state'], 'error');
+  assert.equal(cardError.children[3].children[0], 'boom');
 
   // Empty query lists decorated grill-me AND preserves workflow wrapper
   const rows = await proxiedCommandUi.candidates({ sessionId: 's1' }, { query: '', position: 'leading' });
@@ -376,7 +421,7 @@ assert.equal(buildGrillCommandPrompt('Build X'), '/grill-me\n\nBuild X');
 // 9. Official plugin manifest, patch, icon, 8 locales, detail docs, previews, and README assets
 const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.name, 'dsh-grill-me');
-assert.equal(pkg.version, '0.1.1');
+assert.equal(pkg.version, '0.1.2');
 assert.equal(pkg.icon, './icon.svg');
 assert.equal(pkg.exports['.'], './index.js');
 assert.equal(pkg.exports['./client'], './client.js');

@@ -12,34 +12,58 @@ window.__ModuleLoader__.load({
       zh: {
         'command.label': '需求追问',
         'command.description': '逐枝追问澄清需求与方案',
+        'card.starting': '正在开启追问…',
+        'card.started': '已开启追问',
+        'card.failed': '开启追问失败',
       },
       en: {
         'command.label': 'Grill Me',
         'command.description': 'Interview to clarify plans before coding',
+        'card.starting': 'Starting interview…',
+        'card.started': 'Interview started',
+        'card.failed': 'Failed to start interview',
       },
       ja: {
         'command.label': '設計インタビュー',
         'command.description': '実装前に対話形式で要件と設計を詰める',
+        'card.starting': 'インタビューを開始中…',
+        'card.started': 'インタビューを開始しました',
+        'card.failed': 'インタビューの開始に失敗しました',
       },
       de: {
         'command.label': 'Design-Interview',
         'command.description': 'Anforderungen vor dem Coden per Interview klären',
+        'card.starting': 'Interview wird gestartet…',
+        'card.started': 'Interview gestartet',
+        'card.failed': 'Interview konnte nicht gestartet werden',
       },
       es: {
         'command.label': 'Entrevista',
         'command.description': 'Aclarar requisitos y diseño antes de programar',
+        'card.starting': 'Iniciando entrevista…',
+        'card.started': 'Entrevista iniciada',
+        'card.failed': 'No se pudo iniciar la entrevista',
       },
       fr: {
         'command.label': 'Entretien',
         'command.description': 'Clarifier le plan par entretien avant de coder',
+        'card.starting': 'Démarrage de l’entretien…',
+        'card.started': 'Entretien démarré',
+        'card.failed': 'Échec du démarrage de l’entretien',
       },
       pt: {
         'command.label': 'Entrevista',
         'command.description': 'Esclarecer requisitos e design antes de codar',
+        'card.starting': 'Iniciando entrevista…',
+        'card.started': 'Entrevista iniciada',
+        'card.failed': 'Falha ao iniciar entrevista',
       },
       ru: {
         'command.label': 'Интервью',
         'command.description': 'Уточнить требования и план через интервью',
+        'card.starting': 'Запуск интервью…',
+        'card.started': 'Интервью начато',
+        'card.failed': 'Не удалось запустить интервью',
       },
     };
 
@@ -155,6 +179,89 @@ window.__ModuleLoader__.load({
       };
     }
 
+    /**
+     * Dedicated command lifecycle row for `/grill-me` (`conversation.chat.commandview`).
+     * Replaces DSH's generic `>_ grill-me · 已完成` fallback (which reflects command
+     * dispatch settlement, not interview completion) with the plugin icon and an
+     * accurate localized status (`需求追问 · 已开启追问`).
+     */
+    function GrillMeCommandCard(props) {
+      const node = props?.node;
+      const translate = typeof props?.t === 'function' ? props.t : (key) => LOCALES.en[key] ?? key;
+      const outcome = node?.outcome ?? null;
+      const isError = outcome?.kind === 'error';
+      const state = outcome === null ? 'running' : isError ? 'error' : 'ok';
+      const summary =
+        outcome === null
+          ? translate('card.starting')
+          : isError
+            ? outcome.text || translate('card.failed')
+            : outcome.text || translate('card.started');
+
+      return h(
+        'div',
+        {
+          'data-command': COMMAND_NAME,
+          'data-state': state,
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            minWidth: 0,
+            height: 'calc(24px + var(--dsh-content-font-delta, 0px))',
+            color: 'var(--dsw-alias-label-tertiary)',
+            fontSize: 'var(--dsh-content-font-size-secondary, 13px)',
+            lineHeight: 'calc(24px + var(--dsh-content-font-delta, 0px))',
+          },
+        },
+        h(
+          'span',
+          {
+            style: {
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flex: 'none',
+              width: 'calc(16px + var(--dsh-content-font-delta, 0px))',
+              height: 'calc(16px + var(--dsh-content-font-delta, 0px))',
+              marginRight: '6px',
+            },
+          },
+          h(GrillMeCommandIcon, { size: 14 }),
+        ),
+        h(
+          'span',
+          { style: { flex: 'none', fontWeight: 400 } },
+          translate('command.label'),
+        ),
+        h('span', {
+          'aria-hidden': 'true',
+          style: {
+            width: '2px',
+            height: '2px',
+            borderRadius: '1px',
+            background: 'var(--dsw-alias-label-caption)',
+            margin: '0 8px',
+            flex: 'none',
+          },
+        }),
+        h(
+          'span',
+          {
+            'data-error': isError || undefined,
+            style: {
+              minWidth: 0,
+              flex: 'auto',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              ...(isError ? { color: 'var(--dsw-alias-state-error-primary)' } : {}),
+            },
+          },
+          summary,
+        ),
+      );
+    }
+
     const inject = ['locale'];
 
     function apply(ctx) {
@@ -170,10 +277,29 @@ window.__ModuleLoader__.load({
         );
       };
 
+      const installCommandCard = (scope) => {
+        const slots = scope?.slots ?? scope?.get?.('slots');
+        if (!slots || typeof slots.inject !== 'function' || typeof slots.register !== 'function') {
+          return;
+        }
+        slots.inject('conversation.chat.commandview', () =>
+          slots.register(
+            {
+              name: 'conversation.chat.commandview',
+              key: COMMAND_NAME,
+              locale: NS,
+            },
+            GrillMeCommandCard,
+          ),
+        );
+      };
+
       if (typeof ctx.inject === 'function') {
         ctx.inject(['commandUi'], installCommandFace);
-      } else if (ctx.commandUi) {
-        installCommandFace(ctx);
+        ctx.inject(['slots'], installCommandCard);
+      } else {
+        if (ctx.commandUi) installCommandFace(ctx);
+        if (ctx.slots) installCommandCard(ctx);
       }
     }
 
@@ -182,6 +308,7 @@ window.__ModuleLoader__.load({
       apply,
       LOCALES,
       GrillMeCommandIcon,
+      GrillMeCommandCard,
       matchesCommandLabel,
       patchCommandUiCandidates,
     };
