@@ -276,10 +276,28 @@ for (const asset of [
   '.github/assets/route-02.svg',
   '.github/assets/route-03.svg',
   '.github/assets/route-04.svg',
+  '.github/assets/route-05.svg',
   'README.md',
   'LICENSE',
 ]) {
   assert.ok(fs.existsSync(path.join(path.dirname(SKILL_DIR_PATH), '..', asset)), `${asset} exists`);
+}
+
+for (const readmePath of [
+  './README.md',
+  './.github/i18n/README.en.md',
+  './.github/i18n/README.ja.md',
+  './.github/i18n/README.de.md',
+  './.github/i18n/README.es.md',
+  './.github/i18n/README.fr.md',
+  './.github/i18n/README.pt.md',
+  './.github/i18n/README.ru.md',
+]) {
+  const md = fs.readFileSync(new URL(readmePath, import.meta.url), 'utf8');
+  for (const r of ['route-01.svg', 'route-02.svg', 'route-03.svg', 'route-04.svg', 'route-05.svg']) {
+    assert.ok(md.includes(r), `${readmePath} includes ${r}`);
+  }
+  assert.ok(md.includes('<details>'), `${readmePath} includes collapsible details block`);
 }
 
 console.log('dsh-grill-me: all tests passed');

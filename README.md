@@ -6,6 +6,7 @@
 </picture>
 <p>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-3A7BE0?style=flat-square&labelColor=24292F" /></a>
+  <a href="package.json"><img alt="Node >=20" src="https://img.shields.io/badge/node-%E2%89%A520-3A7BE0?style=flat-square&labelColor=24292F&logo=node.js&logoColor=white" /></a>
   <a href="package.json"><img alt="DSH 0.2.x" src="https://img.shields.io/badge/dsh-0.2.x-3A7BE0?style=flat-square&labelColor=24292F" /></a>
   <a href="index.js"><img alt="Command /grill-me" src="https://img.shields.io/badge/command-%2Fgrill--me-3A7BE0?style=flat-square&labelColor=24292F" /></a>
   <a href="skills/grill-me/SKILL.md"><img alt="Skill grill-me" src="https://img.shields.io/badge/skill-grill--me-3A7BE0?style=flat-square&labelColor=24292F" /></a>
@@ -26,36 +27,32 @@
   <a href=".github/i18n/README.ru.md">Русский</a>
 </p>
 <p>
-  <a href="#设计概览">01 设计概览</a> &nbsp;&nbsp;
+  <a href="#核心架构">01 核心架构</a> &nbsp;&nbsp;
   <a href="#安装与使用">02 安装与使用</a> &nbsp;&nbsp;
-  <a href="#工作原理">03 工作原理</a> &nbsp;&nbsp;
-  <a href="#仓库结构">04 仓库结构</a>
+  <a href="#能力与交互">03 能力与交互</a> &nbsp;&nbsp;
+  <a href="#生态联动">04 生态联动</a> &nbsp;&nbsp;
+  <a href="#仓库结构">05 仓库结构</a>
 </p>
 </div>
 
-面向 **DeepSeek Harness (DSH)** 的**审问式需求澄清插件**。将 Antigravity 的 `/grill-me` 交互式追问工作流引入 DSH，注册为一个原生技能（`grill-me`）和一个斜杠命令（`/grill-me`）。在你抛出模糊想法或方案时，Agent 不再急于猜着写代码，而是先查证代码库事实，再沿决策树逐枝追问并附上推荐选项，直到所有关键决策达成共识。
+面向 **DeepSeek Harness (DSH)** 的**审问式需求澄清插件**。将 Antigravity 的 `/grill-me` 交互式追问工作流引入 DSH，注册为一个原生技能（`grill-me`）和一个斜杠命令（`/grill-me`）。在你抛出模糊想法或方案时，Agent 不再急于猜着写代码，而是先自行核查代码库事实，再沿决策树逐枝追问并附上推荐选项，直到所有关键决策达成共识并输出结构化决策摘要。
 
 <p align="center">
   <img alt="dsh-grill-me 审问流程预览" src="docs/preview.zh.svg" width="100%" />
 </p>
 
-> **克制边界**：插件采用 [MIT License](LICENSE)，**零外部依赖、零常驻系统提示污染、只注册 1 个技能与 1 个斜杠命令**。不接管普通会话、不额外改写系统提示，也支持随时说“够了 / 结束”收敛输出决策摘要，并可与 DSH 原生 `/plan` 模式自然衔接。
+> **设计边界与致谢**：插件坚持极简职责边界——**零外部依赖、零常驻系统提示污染、只注册 1 个技能与 1 个斜杠命令**，不改动普通对话行为，不新增独立侧边栏固化页面。交互理念致敬 Google Antigravity 原生 `/grill-me` 工作流及 Matt Pocock 的 `grill-me` 技能范式；完整许可见 [LICENSE](LICENSE)。
 
 <img alt="01" src=".github/assets/route-01.svg" width="100%" />
 
-## 设计概览
+## 核心架构
 
-| 对比维度 | 直接发模糊需求 | 手动贴一段提示词 | `dsh-grill-me` |
-| --- | --- | --- | --- |
-| **触发方式** | 易让模型自行脑补 | 每次复制粘贴 | **原生 `/grill-me` 斜杠命令 + `grill-me` 技能** |
-| **事实 vs 决策** | 容易把猜测当事实 | 缺少代码库约束 | **先自查代码库事实，只向人追问决策** |
-| **提问节奏** | 一次抛十个问题或直接开干 | 依赖临场发挥 | **逐枝追问，每题均附 `(Recommended)` 推荐项** |
-| **普通对话开销** | 无 | 占上下文 | **零常驻注入，按需触发，支持随时退出** |
-
-- **双入口统一体验**：
-  - **斜杠命令 `/grill-me`**：在 DSH 输入框键入 `/grill-me <想法或方案>`（支持附带截图或文件）立即进入审问；也可直接输入裸 `/grill-me`，围绕当前会话刚讨论的方案开始追问。
-  - **原生技能 `grill-me`**：注册到 DSH `ctx.skills`，模型在 `<available_skills>` 目录中可见；即使你不敲斜杠命令、只说“先审问我一下这个设计”，模型也能自动调用 `skill` 工具加载 `grill-me`。
-- **原生体验对齐**：优先使用 DSH 内置的 `ask_user_question` 交互卡片（无该工具时自动降级为简洁纯文本），点击聊天里的 `/grill-me` 技能徽章即可在右侧栏直接预览 `SKILL.md`。
+| 层级 | 核心组件 | 职责说明 |
+| --- | --- | --- |
+| **双入口注册** | `index.js`（`inject = ['skills', 'commands']`） | 通过 `ctx.effect(...)` 注册原生 `grill-me` 技能与 `/grill-me` 斜杠命令，支持参数提示与附件上传，卸载或 HMR 时干净回滚；若宿主已注册同名命令则记录告警安全避让 |
+| **技能规范** | `skills/grill-me/SKILL.md` | 内置 Antigravity `/grill-me` 审问规则：动手前只读不改代码、先查证仓库事实再问决策、按决策树逐枝追问、每题提供 `(Recommended)` 推荐项、收敛输出决策摘要 |
+| **零冗余注入链路** | `dsh-tool-skill` 手势联动 + 极简 profile 回退 | `/grill-me` 处理器通过 `agent.followup(...)` 发送带 `/grill-me` 手势与附件的标准 `user` 消息，由 DSH 自动注入规范 `<skill_content>`；若 profile 未挂载 `dsh-tool-skill` 则自动内联回退 |
+| **前端元数据与预览** | `icon.svg` + `locale/*.json` + `docs/` | 提供 64×64 线框蓝图标、8 门 DSH 官方语言元数据、中英文详情页与矢量预览图，点击对话内 `/grill-me` 技能徽章即可在右侧栏直接预览 `SKILL.md` |
 
 <img alt="02" src=".github/assets/route-02.svg" width="100%" />
 
@@ -65,12 +62,13 @@
 
 | 依赖 | 要求 | 说明 |
 | --- | --- | --- |
-| <img alt="DSH" src=".github/assets/logo-dsh.png" width="16" height="16" align="absmiddle" /> DeepSeek Harness | `>= 0.2.2-rc.1 < 0.3.0` | 同时兼容 Web、Desktop、CLI 与 ACP |
-| 运行时依赖 | 无 | 纯 Node ESM 模块，无需构建，开箱即用 |
+| <img alt="DSH" src=".github/assets/logo-dsh.png" width="16" height="16" align="absmiddle" /> DeepSeek Harness | `>= 0.2.2-rc.1 < 0.3.0` | 同时兼容 CLI、Web、Desktop 与 ACP 客户端 |
+| Node.js | `>= 20.0.0` | 纯 Node ESM 运行时，零外部依赖、无需构建 |
+| DSH `/plan` · [`dsh-workflow`](https://github.com/DDNdles/dsh-workflow)（推荐可选） | — | 先用 `/grill-me` 厘清全部决策，再无缝衔接 `/plan` 或 `/workflow` 落地执行 |
 
 ### 安装插件
 
-从源码打包后安装：
+可直接从 [Releases](https://github.com/DDNdles/dsh-grill-me/releases) 下载最新 `dsh-grill-me-0.1.0.tgz`，或从源码自行打包：
 
 ```bash
 git clone https://github.com/DDNdles/dsh-grill-me.git
@@ -87,13 +85,15 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 
 **方式二：Desktop 客户端安装**
 
-在客户端 **设置 → 插件 → 从文件安装** 中选择 `.tgz` 包，或在客户端退出后通过内置 CLI 安装并重启：
+在客户端 **设置 → 插件 → 从文件安装** 中选择 `.tgz` 包，或在客户端退出后使用内置 CLI 安装并重启：
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.0.tgz"
 ```
 
-### 日常用法
+安装重启后：
+1. 在客户端 **设置 → 插件** 中确认 **审问式需求澄清（Grill Me）**（`dsh-grill-me`）已处于启用状态。
+2. 在任意对话输入 `/grill-me <你的模糊想法或方案>`（也支持附带架构图/需求文档），或直接输入裸 `/grill-me` 对当前讨论的方案发起追问：
 
 ```text
 # 1. 携带具体需求触发审问
@@ -102,22 +102,34 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.0.tgz
 # 2. 围绕当前会话已经讨论的方案直接追问
 /grill-me
 
-# 3. 与 /plan 联动：先审问清楚，再出结构化计划
+# 3. 与 /plan 联动：先审问清楚，再出结构化执行计划
 /plan
 /grill-me 设计一个支持离线同步的本地笔记同步引擎
 ```
 
 <img alt="03" src=".github/assets/route-03.svg" width="100%" />
 
-## 工作原理
+## 能力与交互
 
-插件在 Cordis Host 入口（`index.js`）仅声明 `inject = ['skills', 'commands']`，所有注册均托管在 `ctx.effect(...)` 中，卸载或热重载时自动干净撤销：
-
-1. **技能注册（`ctx.skills.register`）**：读取随包分发的 `skills/grill-me/SKILL.md`，以 `name: 'grill-me'`、`source: 'bundled'`、`invocation: { modelInvocable: true, userInvocable: true }` 及 `path` / `resourceBase` 注册到全局技能表。
-2. **斜杠命令注册（`ctx.commands.register`）**：注册 `name: 'grill-me'`、`input: { hint: '[<plan, idea, or topic>]', attachments: true }`；若当前 profile 已有同名命令则记录告警并避让，不破坏宿主。
-3. **无冗余注入**：命令处理器将你的输入与附件封装为标准 `user` 消息并通过 `agent.followup(...)` 发出，正文携带 `/grill-me` 手势标记，由 DSH 内置 `dsh-tool-skill` 在 `agent/pre-step` 自动挂载规范 `<skill_content name="grill-me">`（若运行在未挂载 `dsh-tool-skill` 的极简 profile，则自动回退为内联 `<skill_content>`）。
+| 能力 / 触点 | 触发方式 | 特性说明 |
+| --- | --- | --- |
+| **斜杠命令 `/grill-me`** | 输入框 `/` 菜单或直接键入 | 支持可选主题参数 `[<plan, idea, or topic>]` 与图片/文件附件（`attachments: true`）；空参自动围绕当前会话话题开问 |
+| **原生技能 `grill-me`** | `<available_skills>` 目录 / 模型自主调用 | 即使未输入斜杠命令，只要用自然语言要求“审问/追问这个方案”，模型也能自动通过 `skill` 工具加载 `grill-me` |
+| **事实自查与决策分离** | 只读工具优先 | 凡是能从代码库、配置、Git 历史或文档查证的事实均由 Agent 自行核查，只向用户追问真正的偏好与权衡 |
+| **决策树逐枝追问** | `ask_user_question` 卡片或简洁文本 | 按目标 → 场景 → 架构 → 约束 → 边界 → 验收逐层推进，每轮 1 个焦点问题（或最多 2–3 个紧耦合问题），每题均附 `(Recommended)` 推荐选项 |
+| **结构化决策摘要** | 全部分支收敛或用户喊停 | 审问期间严禁修改项目文件；完成后汇总目标范围、已确认事实、已达成决策、约束边界与验收标准，等待确认后再动手 |
 
 <img alt="04" src=".github/assets/route-04.svg" width="100%" />
+
+## 生态联动
+
+`dsh-grill-me` 与 DSH 原生能力及其他社区插件**零硬依赖自然配合**：
+
+- **与 DSH 原生 `ask_user_question` 联动**：会话启用用户提问工具时，优先通过交互式多选/单选卡片呈现决策项与首项推荐答案；未启用时自动退回清爽纯文本。
+- **与 DSH 原生 `/plan` 模式联动**：先 `/grill-me` 消除全部隐藏假设，再将收敛后的决策摘要直接交棒给 `/plan` 生成可执行蓝图。
+- **与 [`dsh-workflow`](https://github.com/DDNdles/dsh-workflow) 联动**：复杂多智能体任务可先用 `/grill-me` 敲定目标、分工与验收口径，再用 `/workflow` 编排并行子智能体落地执行。
+
+<img alt="05" src=".github/assets/route-05.svg" width="100%" />
 
 ## 仓库结构
 
@@ -128,13 +140,23 @@ dsh-grill-me/
 ├── cordis.patch.yml          # Cordis bundle 声明
 ├── icon.svg                  # 64×64 极简线框蓝审问图标
 ├── locale/                   # 8 门 DSH 界面语言包（zh / en / ja / de / es / fr / pt / ru）
-├── docs/                     # 插件详情页文档与矢量预览图（DETAIL.zh.md / DETAIL.md）
+├── docs/                     # DSH 插件详情页文档与矢量预览图（DETAIL.zh.md / DETAIL.md）
 ├── test.mjs                  # 零依赖 Node 单元测试（技能解析、命令派发、回退逻辑、8 语言清单校验）
 └── package.json              # DSH bundle 元数据
 ```
 
-运行本地测试：
+<details>
+<summary>展开查看注册契约与审问决策树阶段一览</summary>
 
-```bash
-npm test
-```
+| 类别 | 标识 / 阶段 | 说明 |
+| --- | --- | --- |
+| **注册技能** | `grill-me` | `source: 'bundled'`，`modelInvocable: true`，`userInvocable: true`，支持侧边栏预览 `skills/grill-me/SKILL.md` |
+| **注册命令** | `/grill-me` | `definitionId: 'dsh-grill-me'`，`input: { hint: '[<plan, idea, or topic>]', attachments: true }` |
+| **阶段 1** | 目标与非目标 | 明确核心问题、成功定义与明确排除的范围 |
+| **阶段 2** | 用户与核心流程 | 厘清使用角色、调用入口与关键交互路径 |
+| **阶段 3** | 架构与数据边界 | 确定模块职责、接口契约与状态持久化边界 |
+| **阶段 4** | 硬约束与权衡 | 明确性能、兼容性、安全与优先级取舍 |
+| **阶段 5** | 边界与失败模式 | 覆盖异常路径、降级策略与回滚安全边界 |
+| **阶段 6** | 验收标准与交棒 | 收敛输出结构化决策摘要，等待确认后进入实现或 `/plan` |
+
+</details>
