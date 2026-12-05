@@ -1,6 +1,6 @@
 {
   "name": "dsh-grill-me",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Bring Antigravity's /grill-me interactive design-interview workflow to DeepSeek Harness as a native skill and slash command",
   "icon": "./icon.svg",

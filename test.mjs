@@ -421,7 +421,7 @@ assert.equal(buildGrillCommandPrompt('Build X'), '/grill-me\n\nBuild X');
 // 9. Official plugin manifest, patch, icon, 8 locales, detail docs, previews, and README assets
 const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.name, 'dsh-grill-me');
-assert.equal(pkg.version, '0.1.3');
+assert.equal(pkg.version, '0.1.4');
 assert.equal(pkg.icon, './icon.svg');
 assert.equal(pkg.exports['.'], './index.js');
 assert.equal(pkg.exports['./client'], './client.js');
