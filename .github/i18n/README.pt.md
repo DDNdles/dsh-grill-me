@@ -68,7 +68,7 @@
 
 ### Instalar o plugin
 
-Baixe `dsh-grill-me-0.1.4.tgz` em [Releases](https://github.com/DDNdles/dsh-grill-me/releases) ou empacote a partir do código-fonte:
+Baixe `dsh-grill-me-0.1.5.tgz` em [Releases](https://github.com/DDNdles/dsh-grill-me/releases) ou empacote a partir do código-fonte:
 
 ```bash
 git clone https://github.com/DDNdles/dsh-grill-me.git
@@ -80,7 +80,7 @@ npm pack --pack-destination ~/.dsh/plugin-cache
 **Opção 1: Perfil CLI / Web**
 
 ```bash
-dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.4.tgz
+dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.5.tgz
 ```
 
 **Opção 2: Cliente Desktop**
@@ -88,7 +88,7 @@ dsh plugin --profile web add ~/.dsh/plugin-cache/dsh-grill-me-0.1.4.tgz
 Instale o `.tgz` em **Configurações → Plugins → Instalar de arquivo**, ou execute a CLI integrada e reinicie o DeepSeek Harness:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.4.tgz"
+& "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "$env:USERPROFILE\.dsh\plugin-cache\dsh-grill-me-0.1.5.tgz"
 ```
 
 Após reiniciar:
